@@ -21,7 +21,7 @@ header b{font-size:17px;display:block}header span{opacity:.85;font-size:13px}
 #ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}#ov.open{opacity:1;pointer-events:auto}
 .mi{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--line);transition:transform .15s}
 .mi:hover{transform:translateX(4px)}.mi:active{transform:translateY(3px);box-shadow:none}.mi.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-main{max-width:900px;margin:0 auto;padding:14px 12px 40px}
+main{max-width:1100px;margin:0 auto;padding:14px 12px 40px}
 @keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(-16deg) translateY(16px)}to{opacity:1;transform:none}}
 #app>*{animation:flip .5s cubic-bezier(.2,.8,.2,1) both}#app>*:nth-child(2){animation-delay:.06s}#app>*:nth-child(3){animation-delay:.12s}#app>*:nth-child(n+4){animation-delay:.18s}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 2px 0 var(--line);transition:transform .15s ease-out}
@@ -59,6 +59,15 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-
 header .tgb{margin-left:auto;flex:none}
 @media (prefers-reduced-motion:reduce){.lgc{animation:none}}
 @media (prefers-reduced-motion:reduce){#app>*{animation:none}#nav{transition:opacity .2s}}
+.sell{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.cartc{position:sticky;top:calc(76px + env(safe-area-inset-top,0px))}
+@media (max-width:760px){.sell{grid-template-columns:1fr}.cartc{position:static}}
+.cl{border-bottom:1px solid var(--line);padding:8px 0}.cl .r{display:flex;gap:8px;margin-top:6px}.cl input{padding:7px}
+.item{position:relative}.item .ed{position:absolute;top:4px;right:6px;font-size:15px;color:var(--mut);padding:2px 5px;border-radius:6px}.item .ed:hover{background:var(--line)}
+.dbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px}.dbar input[type=date]{width:auto}.chk{display:flex;gap:6px;align-items:center;margin:0}.chk input{width:auto}
+#md{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#md .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:380px}
+#md form{display:block}#md label{margin-top:10px}#md .row{display:flex;gap:8px;margin-top:16px}#md .row .btn{flex:1}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -90,12 +99,30 @@ function day(t){return new Date(t).toDateString()}
 function mon(t){var d=new Date(t);return d.getFullYear()+"-"+d.getMonth()}
 function err(m){var e=$("err");if(e)e.textContent=m}
 function go(t){tab=t;render()}
+function p2(x){return(x<10?"0":"")+x}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+var SD=todayStr(),ALL=false,lastT=0;
+function sdDate(){var a=SD.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
+function fmtD(d){return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+function inSel(t){return ALL||day(t)===sdDate().toDateString()}
+function fl(a){return a.filter(function(r){return inSel(r.t)})}
+function stamp(){var d=new Date(),s=sdDate(),t=s.toDateString()===d.toDateString()?d.getTime():new Date(s.getFullYear(),s.getMonth(),s.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()).getTime();if(t<=lastT)t=lastT+1;lastT=t;return t}
+function setSD(x){SD=x||todayStr();render()}
+function setAll(c){ALL=c;render()}
+function dbar(all){return'<div class="card dbar"><b>Date</b><input type="date" id="sd" value="'+SD+'" onchange="setSD(this.value)"><button class="btn s" onclick="setSD(todayStr())">Today</button>'+(all?'<label class="chk"><input type="checkbox" '+(ALL?"checked":"")+' onchange="setAll(this.checked)">All dates</label>':'')+'<small style="color:var(--mut)">New entries are saved on this date.</small></div>'}
+function dlg(title,fields,ok,cb){var o=document.createElement("div");o.id="md";
+ o.innerHTML='<div class="box"><h3>'+title+'</h3><form>'+fields.map(function(f){return'<label>'+f.l+'</label><input id="md_'+f.id+'" type="'+(f.t||"text")+'" value="'+esc(f.v==null?"":f.v)+'"'+(f.min!=null?' min="'+f.min+'"':'')+' step="any">'}).join("")+'<div class="row"><button type="button" class="btn s" id="mdc">Cancel</button><button class="btn">'+ok+'</button></div></form></div>';
+ document.body.appendChild(o);
+ o.querySelector("form").onsubmit=function(e){e.preventDefault();var r={};fields.forEach(function(f){r[f.id]=document.getElementById("md_"+f.id).value});o.remove();cb(r);return false};
+ document.getElementById("mdc").onclick=function(){o.remove()};
+ var fi=o.querySelector("input");if(fi)fi.focus()}
+function ask(msg,ok,cb){dlg(msg,[],ok,cb)}
 function menu(o){$("nav").classList.toggle("open",!!o);$("ov").classList.toggle("open",!!o)}
 function render(){
  $("nav").innerHTML='<h4>Menu</h4>'+TABS.map(function(t){return'<button class="mi '+(t[0]===tab?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join("")+'<button class="mi" onclick="logout()">Log out</button><p>Hammad Mobile Shop &amp; Repairing Lab<br>+92 304 9330930<br>Powered by Softtech Hub Pvt Ltd</p>';
  TABS.forEach(function(t){if(t[0]===tab)$("ttl").textContent=t[1]});
  menu(0);
- $("app").innerHTML=({home:home,buy:buy,fin:finance,stock:stock,load:loadTab,xfer:xfer,other:other,data:data})[tab]();
+ $("app").innerHTML=(["home","buy","fin","load","xfer","other"].indexOf(tab)>-1?dbar(tab!=="fin"):"")+({home:home,buy:buy,fin:finance,stock:stock,load:loadTab,xfer:xfer,other:other,data:data})[tab]();
  window.scrollTo(0,0)}
 function st(a,b){return'<div class="stat"><small>'+a+'</small><b>'+b+'</b></div>'}
 function pb(k,t){return '<button class="btn s" onclick="rec(\''+k+'\','+t+')">PDF / Print</button>'}
@@ -107,11 +134,11 @@ function incomes(f){var r={sale:0,load:0,fee:0,rep:0,exp:0};
  S.o.forEach(function(s){if(f(s.t)){if(s.k==="in")r.rep+=s.amt;else r.exp+=s.amt}});
  r.net=r.sale+r.load+r.fee+r.rep-r.exp;return r}
 /* FINANCE */
-function days(n){var a=[];for(var i=n-1;i>=0;i--){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);a.push(d)}return a}
+function days(n){var a=[];for(var i=n-1;i>=0;i--){var d=sdDate();d.setDate(d.getDate()-i);a.push(d)}return a}
 function spark(vals,col){var mx=Math.max.apply(null,vals.concat([1])),mn=Math.min.apply(null,vals.concat([0])),rg=(mx-mn)||1;
  var pts=vals.map(function(x,i){return(i*100/(vals.length-1)).toFixed(1)+","+(27-(x-mn)/rg*24).toFixed(1)}).join(" ");
  return'<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:30px;display:block;margin-top:6px"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'}
-function finance(){var td=new Date().toDateString(),tm=mon(Date.now()),D=days(14);
+function finance(){var td=sdDate().toDateString(),tm=mon(sdDate().getTime()),D=days(14),dl=SD===todayStr()?"Today":fmtD(sdDate());
  var ser=D.map(function(d){var k=d.toDateString();return incomes(function(t){return day(t)===k})});
  var T=incomes(function(t){return day(t)===td}),M=incomes(function(t){return mon(t)===tm});
  var defs=[["Sales profit","sale"],["Load profit","load"],["Transfer fees","fee"],["Repair income","rep"],["Expenses","exp"],["Net profit","net"]];
@@ -122,21 +149,20 @@ function finance(){var td=new Date().toDateString(),tm=mon(Date.now()),D=days(14
  var parts=[["Sales profit",M.sale,"var(--ac)"],["Load profit",M.load,"var(--ac)"],["Transfer fees",M.fee,"var(--ac)"],["Repair income",M.rep,"var(--ac)"],["Expenses",M.exp,"var(--warn)"]],pm=Math.max.apply(null,parts.map(function(p){return p[1]}).concat([1]));
  var val=0,low=[];S.p.forEach(function(p){val+=p.qty*p.cost;if(p.qty<=p.min)low.push(p)});
  var pcs={},ptot=0;S.buys.forEach(function(b){if(mon(b.t)!==tm)return;var c=pcat(b);pcs[c]=(pcs[c]||0)+b.total;ptot+=b.total});var pk=Object.keys(pcs).sort(function(a,b){return pcs[b]-pcs[a]}),pmx=Math.max.apply(null,pk.map(function(k){return pcs[k]}).concat([1]));
- return'<div class="card"><h2>Today'+rb("today")+'</h2>'+cards(T)+'<small style="color:var(--mut)">Small graphs show the last 7 days.</small></div>'
- +'<div class="card"><h2>This Month'+rb("month")+'</h2>'+cards(M)+'</div>'
- +'<div class="card"><h3>Net profit, last 14 days</h3><svg viewBox="0 0 320 120" style="width:100%;height:auto;display:block"><line x1="0" y1="58" x2="320" y2="58" stroke="var(--line)"/>'+bars+'</svg></div>'
+ return'<div class="card"><h2>'+dl+rb("today")+'</h2>'+cards(T)+'<small style="color:var(--mut)">Small graphs show the 7 days ending on the selected date.</small></div>'
+ +'<div class="card"><h2>Month of '+sdDate().toLocaleDateString("en-GB",{month:"long",year:"numeric"})+rb("month")+'</h2>'+cards(M)+'</div>'
+ +'<div class="card"><h3>Net profit, 14 days ending '+fmtD(sdDate())+'</h3><svg viewBox="0 0 320 120" style="width:100%;height:auto;display:block"><line x1="0" y1="58" x2="320" y2="58" stroke="var(--line)"/>'+bars+'</svg></div>'
  +'<div class="card"><h3>Where this month\'s money comes from</h3>'+parts.map(function(p){return'<div class="brow"><span>'+p[0]+'</span><div><div style="width:'+(p[1]/pm*100).toFixed(1)+'%;background:'+p[2]+'"></div></div><span>'+rs(p[1])+'</span></div>'}).join("")+'</div>'
- +'<div class="card"><h3>Purchases this month: '+rs(ptot)+rb("buys")+'</h3>'+(pk.length?pk.map(function(k){return'<div class="brow"><span>'+k+'</span><div><div style="width:'+(pcs[k]/pmx*100).toFixed(1)+'%;background:'+(k==="Balance"?"var(--warn)":"var(--ac)")+'"></div></div><span>'+rs(pcs[k])+'</span></div>'}).join(""):'<div class="empty">No purchases recorded this month.</div>')+'</div>'
+ +'<div class="card"><h3>Purchases in month: '+rs(ptot)+rb("buys")+'</h3>'+(pk.length?pk.map(function(k){return'<div class="brow"><span>'+k+'</span><div><div style="width:'+(pcs[k]/pmx*100).toFixed(1)+'%;background:'+(k==="Balance"?"var(--warn)":"var(--ac)")+'"></div></div><span>'+rs(pcs[k])+'</span></div>'}).join(""):'<div class="empty">No purchases recorded this month.</div>')+'</div>'
  +'<div class="card"><h2>Inventory and Balances</h2><div class="grid">'+st("Inventory value (at cost)",rs(val))+st("Items in catalogue",S.p.length)+NETS.map(function(k){return st(k+" load balance",rs(S.w[k].bal))}).join("")+'</div></div>'
  +'<div class="card"><h3>Low Stock</h3>'+(low.length?low.map(function(p){return'<div><span class="low">'+esc(p.name)+'</span> – only '+p.qty+' left</div>'}).join(""):'<div class="empty">All items are sufficiently stocked.</div>')+'</div>'}
 /* INVENTORY */
 function pcat(b){return b.cat||(S.p.filter(function(p){return p.name===b.name})[0]||{}).cat||"Other"}
 function stock(){
- var rows=S.p.map(function(p,i){return'<tr><td>'+esc(p.name)+'</td><td><span class="tag">'+p.cat+'</span></td><td>'+rs(p.cost)+'</td><td>'+rs(p.price)+'</td><td class="'+(p.qty<=p.min?"low":"")+'">'+p.qty+'</td><td><button class="btn s" onclick="restock('+i+')">Restock</button> <button class="btn s" onclick="delP('+i+')">Delete</button></td></tr>'}).join("");
+ var rows=S.p.map(function(p,i){return'<tr><td>'+esc(p.name)+'</td><td><span class="tag">'+p.cat+'</span></td><td>'+rs(p.cost)+'</td><td>'+rs(p.price)+'</td><td class="'+(p.qty<=p.min?"low":"")+'">'+p.qty+'</td><td><button class="btn s" onclick="editItem('+p.id+')">Edit</button> <button class="btn s" onclick="restock('+i+')">Restock</button> <button class="btn s" onclick="delP('+i+')">Delete</button></td></tr>'}).join("");
  return'<div class="card"><h2>Stock List'+rb("stock")+' <button class="btn s" style="margin-left:8px" onclick="go(\'buy\')">New Purchase</button></h2>'+(S.p.length?'<div class="tw"><table><tr><th>Item</th><th>Category</th><th>Cost</th><th>Price</th><th>Qty</th><th></th></tr>'+rows+'</table></div>':'<div class="empty">No items yet. Record your first purchase to add items to stock.</div>')+'</div>'}
-function restock(i){var q=parseFloat(prompt("Quantity received?"));if(!q||q<0)return;var c=parseFloat(prompt("New cost price per piece?",S.p[i].cost));if(isNaN(c))c=S.p[i].cost;
- var p=S.p[i];p.qty+=q;p.cost=c;S.buys.push({t:Date.now(),name:p.name,qty:q,total:q*c,cat:p.cat});save();render()}
-function delP(i){if(confirm("Delete this item?")){S.p.splice(i,1);save();render()}}
+function restock(i){var p=S.p[i];dlg("Restock "+esc(p.name),[{id:"q",l:"Quantity received",t:"number",min:1,v:""},{id:"c",l:"Cost price per piece",t:"number",min:0,v:p.cost}],"Save",function(r){var q=parseFloat(r.q);if(!q||q<0)return;var c=parseFloat(r.c);if(isNaN(c))c=p.cost;p.qty+=q;p.cost=c;S.buys.push({t:stamp(),name:p.name,qty:q,total:q*c,cat:p.cat});save();render()})}
+function delP(i){var p=S.p[i];ask("Delete "+esc(p.name)+"?","Delete",function(){S.p.splice(i,1);save();render()})}
 /* PURCHASE */
 var _pc="Balance";
 function setPc(c){_pc=c;render()}
@@ -146,49 +172,62 @@ function buy(){var cats=["Balance"].concat(CATS),f;
   f=(sv.length?'<div style="margin-bottom:10px"><label>Saved items (tap to select)</label>'+sv.map(function(p){return'<button type="button" class="btn s" style="margin:4px 4px 0 0" onclick="fillItem('+p.id+')">'+esc(p.name)+'</button>'}).join("")+'</div>':'')
   +'<form onsubmit="return buyItem()"><div><label>Item name</label><input id="in" list="dl" oninput="matchItem()" required><datalist id="dl">'+sv.map(function(p){return'<option value="'+esc(p.name)+'">'}).join("")+'</datalist></div><div><label>Quantity purchased</label><input id="iq" type="number" min="1" required></div><div><label>Cost price (per piece)</label><input id="ic" type="number" min="0" required></div><div><label>Selling price (per piece)</label><input id="ip" type="number" min="0" required></div><button class="btn">Save Purchase</button></form>'}
  return'<div class="card"><h2>What did you purchase?</h2><div style="max-width:320px;margin-bottom:12px"><label>Category</label><select onchange="setPc(this.value)">'+cats.map(function(c){return'<option'+(c===_pc?" selected":"")+'>'+c+'</option>'}).join("")+'</select></div>'+f+'<div class="msg" id="err"></div></div>'
- +'<div class="card"><h3>Purchase History'+rb("buys")+'</h3>'+(S.buys.length?'<div class="tw"><table><tr><th>Date</th><th>Category</th><th>Item</th><th>Qty</th><th>Total cost</th><th></th></tr>'+S.buys.slice().reverse().slice(0,30).map(function(b){return'<tr><td>'+dstr(b.t)+'</td><td><span class="tag">'+pcat(b)+'</span></td><td>'+esc(b.name)+'</td><td>'+b.qty+'</td><td>'+rs(b.total)+'</td><td>'+pb("buys",b.t)+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">Purchases will be listed here.</div>')+'</div>'}
+ +'<div class="card"><h3>Purchase History'+rb("buys")+'</h3>'+(S.buys.length?'<div class="tw"><table><tr><th>Date</th><th>Category</th><th>Item</th><th>Qty</th><th>Total cost</th><th></th></tr>'+fl(S.buys).slice().reverse().slice(0,30).map(function(b){return'<tr><td>'+dstr(b.t)+'</td><td><span class="tag">'+pcat(b)+'</span></td><td>'+esc(b.name)+'</td><td>'+b.qty+'</td><td>'+rs(b.total)+'</td><td>'+pb("buys",b.t)+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">Purchases will be listed here.</div>')+'</div>'}
 function fillItem(id){var p=S.p.filter(function(x){return x.id===id})[0];if(!p)return;$("in").value=p.name;$("ic").value=p.cost;$("ip").value=p.price;$("iq").focus()}
 function matchItem(){var nm=v("in").toLowerCase(),p=S.p.filter(function(x){return x.cat===_pc&&x.name.toLowerCase()===nm})[0];if(p){$("ic").value=p.cost;$("ip").value=p.price}}
 function buyItem(){var nm=v("in"),q=n("iq"),c=n("ic"),pr=n("ip"),p=S.p.filter(function(x){return x.cat===_pc&&x.name.toLowerCase()===nm.toLowerCase()})[0];
  if(p){p.qty+=q;p.cost=c;p.price=pr}else{p={id:Date.now(),name:nm,cat:_pc,cost:c,price:pr,qty:q,min:2};S.p.push(p)}
- S.buys.push({t:Date.now(),name:p.name,qty:q,total:q*c,cat:_pc});save();render();toast("Purchase saved: "+rs(q*c));return false}
+ S.buys.push({t:stamp(),name:p.name,qty:q,total:q*c,cat:_pc});save();render();toast("Purchase saved: "+rs(q*c));return false}
 /* HOME - SELL */
-var _sel=null;
-function home(){var td=new Date().toDateString(),tot=0,pr=0;S.sales.forEach(function(x){if(day(x.t)===td){tot+=x.total;pr+=x.profit}});
- var it=S.p.filter(function(p){return p.qty>0});
- return'<div class="card"><h2>What are you selling? <button class="btn s" style="margin-left:8px" onclick="go(\'buy\')">New Purchase</button></h2>'+(it.length?'<input id="srch" placeholder="Search items" oninput="filt(this.value)"><div class="items">'+it.map(function(p){return'<button class="item'+(p.id===_sel?" on":"")+'" data-id="'+p.id+'" data-n="'+esc(p.name.toLowerCase())+'" onclick="pick('+p.id+')"><b>'+esc(p.name)+'</b><small>'+p.cat+'</small><span>'+rs(p.price)+'</span><small>'+p.qty+' in stock</small></button>'}).join("")+'</div>':'<div class="empty">No items in stock. Add items under Inventory first.</div>')+'</div>'
- +'<div class="card" id="pan">'+panel()+'</div>'
- +'<div class="card"><h3>Today: '+rs(tot)+' in sales, profit '+sg(pr)+rb("sales")+'</h3><div class="tw"><table><tr><th>Date</th><th>Item</th><th>Qty</th><th>Total</th><th>Profit</th><th>Customer</th><th></th></tr>'+S.sales.slice().reverse().slice(0,20).map(function(s){return'<tr><td>'+dstr(s.t)+'</td><td>'+esc(s.name)+'</td><td>'+s.qty+'</td><td>'+rs(s.total)+'</td><td>'+sg(s.profit)+'</td><td>'+esc(s.cust||"")+'</td><td>'+pb("sales",s.t)+'</td></tr>'}).join("")+'</table></div></div>'}
-function panel(){var p=S.p.filter(function(x){return x.id===_sel})[0];
- if(!p)return'<div class="empty">Tap an item above to start a sale.</div>';
- return'<h3>'+esc(p.name)+' <span class="tag">'+p.qty+' in stock</span></h3><form onsubmit="return doSale()"><div><label>Quantity</label><input id="sq" type="number" min="1" value="1" oninput="tt()" required></div><div><label>Unit price</label><input id="sp" type="number" min="0" value="'+p.price+'" oninput="tt()" required></div><div><label>Customer (optional)</label><input id="sc"></div><div><label>Total</label><b id="tt" style="font-size:20px">'+rs(p.price)+'</b></div><button class="btn">Complete Sale</button></form><div class="msg" id="err"></div>'}
-function tt(){$("tt").textContent=rs(n("sq")*n("sp"))}
-function pick(id){_sel=id;$("pan").innerHTML=panel();document.querySelectorAll(".item").forEach(function(b){b.classList.toggle("on",+b.dataset.id===id)});$("pan").scrollIntoView({behavior:"smooth",block:"nearest"})}
+var cart=[],cust="",lastBill=null,showSold=false;
+function inCart(id){return cart.some(function(c){return c.id===id})}
+function soldRows(){var m={},a=[];fl(S.sales).forEach(function(x){var u=Math.round(x.total/(x.qty||1)*100)/100,k=x.name+"|"+u;if(!m[k]){m[k]={name:x.name,price:u,qty:0,total:0};a.push(m[k])}m[k].qty+=x.qty;m[k].total+=x.total});return a.sort(function(a1,b1){return a1.name<b1.name?-1:1})}
+function home(){var it=S.p.filter(function(p){return p.qty>0}),isT=SD===todayStr(),h='';
+ if(lastBill)h+='<div class="card"><b>Sale completed: '+rs(lastBill.total)+'</b> &nbsp;<button class="btn s" onclick="rec(\'bill\','+lastBill.id+')">Bill PDF / Print</button> <button class="btn s" onclick="lastBill=null;render()">Dismiss</button></div>';
+ h+='<div class="sell"><div class="card"><h2>Select items</h2>'+(it.length?'<input id="srch" placeholder="Search items" oninput="filt(this.value)"><div class="items">'+it.map(function(p){return'<button class="item'+(inCart(p.id)?" on":"")+'" data-id="'+p.id+'" data-n="'+esc(p.name.toLowerCase())+'" onclick="addCart('+p.id+')"><span class="ed" onclick="event.stopPropagation();editItem('+p.id+')" title="Edit price">✎</span><b>'+esc(p.name)+'</b><small>'+p.cat+'</small><span>'+rs(p.price)+'</span><small>'+p.qty+' in stock</small></button>'}).join("")+'</div>':'<div class="empty">No items in stock. Add items under Purchase first.</div>')+'</div>'
+ +'<div class="card cartc" id="cart">'+cartHtml()+'</div></div>'
+ +'<p><button class="btn" onclick="showSold=!showSold;render()">'+(isT?"Today\u2019s Items Sold":"Items Sold: "+(ALL?"All dates":fmtD(sdDate())))+'</button></p>'+(showSold?soldCard():'');
+ return h}
+function soldCard(){var r=soldRows(),g=0,q=0;r.forEach(function(x){g+=x.total;q+=x.qty});
+ return'<div class="card"><h3>'+(ALL?"Items sold, all dates":SD===todayStr()?"Items sold today":"Items sold on "+fmtD(sdDate()))+' <button class="btn s" style="margin-left:8px" onclick="rep(\'sold\')">Print / PDF</button> <button class="btn s" onclick="rep(\'sales\')">Detailed sales report</button></h3>'
+ +(r.length?'<div class="tw"><table><tr><th>Item</th><th>Unit price</th><th>Qty</th><th>Total</th></tr>'+r.map(function(x){return'<tr><td>'+esc(x.name)+'</td><td>'+rs(x.price)+'</td><td>'+x.qty+'</td><td>'+rs(x.total)+'</td></tr>'}).join("")+'<tr><th>Total</th><th></th><th>'+q+'</th><th>'+rs(g)+'</th></tr></table></div>':'<div class="empty">No items sold for this date.</div>')+'</div>'}
+function cartHtml(){if(!cart.length)return'<h2>Cart</h2><div class="empty">Tap items to add them to the cart.</div>';var tot=0;
+ var ls=cart.map(function(c,i){var p=S.p.filter(function(x){return x.id===c.id})[0];if(!p)return'';tot+=c.qty*c.price;
+  return'<div class="cl"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(p.name)+'</b><button class="btn s" onclick="rmCart('+i+')">✕</button></div><div class="r"><div style="flex:1"><label>Qty</label><input type="number" min="1" max="'+p.qty+'" value="'+c.qty+'" oninput="cartSet('+i+',\'qty\',this.value)"></div><div style="flex:1.3"><label>Price (editable)</label><input type="number" min="0" step="any" value="'+c.price+'" oninput="cartSet('+i+',\'price\',this.value)"></div></div><div style="text-align:right;margin-top:4px" id="ln'+i+'">'+rs(c.qty*c.price)+'</div></div>'}).join("");
+ return'<h2>Cart ('+cart.length+')</h2>'+ls+'<div style="display:flex;justify-content:space-between;font-size:18px;margin:12px 0"><b>Total</b><b id="ctot">'+rs(tot)+'</b></div><label>Customer (optional)</label><input id="cc" value="'+esc(cust)+'" oninput="cust=this.value"><button class="btn" style="width:100%;margin-top:12px" onclick="confirmSale()">Confirm Sale</button><button class="btn s" style="width:100%;margin-top:8px" onclick="cart=[];refreshCart()">Clear cart</button><div class="msg" id="err"></div>'}
+function refreshCart(){$("cart").innerHTML=cartHtml();document.querySelectorAll(".item").forEach(function(b){b.classList.toggle("on",inCart(+b.dataset.id))})}
+function addCart(id){var p=S.p.filter(function(x){return x.id===id})[0];if(!p)return;var c=cart.filter(function(x){return x.id===id})[0];
+ if(c){if(c.qty<p.qty)c.qty++;else toast("Only "+p.qty+" in stock.")}else cart.push({id:id,qty:1,price:p.price});refreshCart()}
+function rmCart(i){cart.splice(i,1);refreshCart()}
+function cartSet(i,f,val){cart[i][f]=parseFloat(val)||0;var tot=0;cart.forEach(function(c){tot+=c.qty*c.price});$("ln"+i).textContent=rs(cart[i].qty*cart[i].price);$("ctot").textContent=rs(tot)}
+function confirmSale(){if(!cart.length)return;
+ for(var i=0;i<cart.length;i++){var c=cart[i],p=S.p.filter(function(x){return x.id===c.id})[0];if(!p)return err("An item in the cart no longer exists.");if(c.qty<1)return err("Quantity must be at least 1.");if(c.qty>p.qty)return err("Only "+p.qty+" of "+p.name+" in stock.")}
+ var id=stamp(),tot=0;cart.forEach(function(c){var p=S.p.filter(function(x){return x.id===c.id})[0];S.sales.push({t:stamp(),name:p.name,qty:c.qty,total:c.qty*c.price,profit:c.qty*(c.price-p.cost),cust:cust,bill:id});p.qty-=c.qty;tot+=c.qty*c.price});
+ lastBill={id:id,total:tot};cart=[];cust="";save();render();toast("Sale completed: "+rs(tot))}
+function editItem(id){var p=S.p.filter(function(x){return x.id===id})[0];if(!p)return;
+ dlg("Edit "+esc(p.name),[{id:"pr",l:"Selling price",t:"number",min:0,v:p.price},{id:"co",l:"Cost price",t:"number",min:0,v:p.cost},{id:"mn",l:"Low-stock alert at",t:"number",min:0,v:p.min}],"Save",function(r){p.price=parseFloat(r.pr)||0;p.cost=parseFloat(r.co)||0;p.min=parseFloat(r.mn)||0;cart.forEach(function(c){if(c.id===id)c.price=p.price});save();render()})}
 function filt(q){q=q.toLowerCase();document.querySelectorAll(".item").forEach(function(b){b.style.display=b.dataset.n.indexOf(q)>-1?"":"none"})}
-function doSale(){var p=S.p.filter(function(x){return x.id===_sel})[0],q=n("sq"),pr=n("sp");
- if(!p)return false;if(q>p.qty){err("Only "+p.qty+" in stock.");return false}
- p.qty-=q;S.sales.push({t:Date.now(),name:p.name,qty:q,total:q*pr,profit:q*(pr-p.cost),cust:v("sc")});_sel=null;save();render();toast("Sale completed: "+rs(q*pr));return false}
 /* MOBILE LOAD */
 function loadTab(){
  return'<div class="card"><h2>Network Balances</h2><div class="grid">'+NETS.map(function(k){return st(k+" load balance",rs(S.w[k].bal))}).join("")+'</div></div>'
  +'<div class="card"><h2>Sell Load (to customer)</h2><form onsubmit="return sellLoad()"><div><label>Network</label><select id="sn">'+opts(NETS)+'</select></div><div><label>Load amount</label><input id="sa" type="number" min="1" required></div><div><label>Amount received</label><input id="sm" type="number" min="0" required></div><div><label>Mobile number (optional)</label><input id="sx"></div><button class="btn">Send Load</button></form><div class="msg" id="err"></div></div>'
- +'<div class="card"><h3>Load History'+rb("loads")+'</h3><div class="tw"><table><tr><th>Date</th><th>Network</th><th>Type</th><th>Load</th><th>Cash</th><th>Profit</th><th></th></tr>'+S.loads.slice().reverse().slice(0,40).map(function(l){return'<tr><td>'+dstr(l.t)+'</td><td>'+l.net+'</td><td>'+(l.k==="buy"?"Purchased":"Sold")+'</td><td>'+rs(l.amt)+'</td><td>'+rs(l.cash)+'</td><td>'+(l.k==="sell"?sg(l.profit):"-")+'</td><td>'+pb("loads",l.t)+'</td></tr>'}).join("")+'</table></div></div>'}
-function buyLoad(){var k=v("bn"),a=n("ba"),c=n("bc"),w=S.w[k],t=Date.now();w.bal+=a;w.cost+=c;S.loads.push({t:t,net:k,k:"buy",amt:a,cash:c,profit:0});S.buys.push({t:t,name:k+" Load",qty:1,total:c,cat:"Balance"});save();render();toast("Balance purchase saved: "+rs(c));return false}
+ +'<div class="card"><h3>Load History'+rb("loads")+'</h3><div class="tw"><table><tr><th>Date</th><th>Network</th><th>Type</th><th>Load</th><th>Cash</th><th>Profit</th><th></th></tr>'+fl(S.loads).slice().reverse().slice(0,40).map(function(l){return'<tr><td>'+dstr(l.t)+'</td><td>'+l.net+'</td><td>'+(l.k==="buy"?"Purchased":"Sold")+'</td><td>'+rs(l.amt)+'</td><td>'+rs(l.cash)+'</td><td>'+(l.k==="sell"?sg(l.profit):"-")+'</td><td>'+pb("loads",l.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function buyLoad(){var k=v("bn"),a=n("ba"),c=n("bc"),w=S.w[k],t=stamp();w.bal+=a;w.cost+=c;S.loads.push({t:t,net:k,k:"buy",amt:a,cash:c,profit:0});S.buys.push({t:t,name:k+" Load",qty:1,total:c,cat:"Balance"});save();render();toast("Balance purchase saved: "+rs(c));return false}
 function sellLoad(){var k=v("sn"),a=n("sa"),m=n("sm"),w=S.w[k];
  if(a>w.bal){err(k+" balance is only "+rs(w.bal)+".");return false}
  var rate=w.bal?w.cost/w.bal:1,cst=a*rate;w.bal-=a;w.cost-=cst;
- S.loads.push({t:Date.now(),net:k,k:"sell",amt:a,cash:m,profit:m-cst,num:v("sx")});save();render();return false}
+ S.loads.push({t:stamp(),net:k,k:"sell",amt:a,cash:m,profit:m-cst,num:v("sx")});save();render();return false}
 /* TRANSFERS */
 function xfer(){var sum={};ACCS.forEach(function(a){sum[a]={s:0,r:0}});S.x.forEach(function(x){sum[x.acc][x.k==="send"?"s":"r"]+=x.amt});
  return'<div class="card"><h2>Record a Transfer</h2><form onsubmit="return addX()"><div><label>Account</label><select id="xa">'+opts(ACCS)+'</select></div><div><label>Type</label><select id="xk"><option value="send">Sent to customer</option><option value="recv">Received from customer</option></select></div><div><label>Amount</label><input id="xm" type="number" min="1" required></div><div><label>My fee / commission</label><input id="xf" type="number" min="0" value="0"></div><div><label>Name / number</label><input id="xn"></div><button class="btn">Save Transfer</button></form></div>'
  +'<div class="card"><h2>Account Summary</h2><div class="grid">'+ACCS.map(function(a){return st(a,'Sent '+rs(sum[a].s)+'<br><small>Received '+rs(sum[a].r)+'</small>')}).join("")+'</div></div>'
- +'<div class="card"><h3>Transfer Records'+rb("x")+'</h3><div class="tw"><table><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th><th>Fee</th><th>Name</th><th></th></tr>'+S.x.slice().reverse().slice(0,40).map(function(x){return'<tr><td>'+dstr(x.t)+'</td><td>'+x.acc+'</td><td>'+(x.k==="send"?"Sent":"Received")+'</td><td>'+rs(x.amt)+'</td><td>'+rs(x.fee)+'</td><td>'+esc(x.who||"")+'</td><td>'+pb("x",x.t)+'</td></tr>'}).join("")+'</table></div></div>'}
-function addX(){S.x.push({t:Date.now(),acc:v("xa"),k:v("xk"),amt:n("xm"),fee:n("xf"),who:v("xn")});save();render();return false}
+ +'<div class="card"><h3>Transfer Records'+rb("x")+'</h3><div class="tw"><table><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th><th>Fee</th><th>Name</th><th></th></tr>'+fl(S.x).slice().reverse().slice(0,40).map(function(x){return'<tr><td>'+dstr(x.t)+'</td><td>'+x.acc+'</td><td>'+(x.k==="send"?"Sent":"Received")+'</td><td>'+rs(x.amt)+'</td><td>'+rs(x.fee)+'</td><td>'+esc(x.who||"")+'</td><td>'+pb("x",x.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function addX(){S.x.push({t:stamp(),acc:v("xa"),k:v("xk"),amt:n("xm"),fee:n("xf"),who:v("xn")});save();render();return false}
 /* REPAIRS AND EXPENSES */
 function other(){
  return'<div class="card"><h2>Record Repair Income or Expense</h2><form onsubmit="return addO()"><div><label>Type</label><select id="ok"><option value="in">Repair / other income</option><option value="out">Expense</option></select></div><div><label>Description (e.g. screen replacement, rent, electricity bill)</label><input id="od" required></div><div><label>Amount</label><input id="om" type="number" min="1" required></div><button class="btn">Save Entry</button></form></div>'
- +'<div class="card"><h3>Records'+rb("o")+'</h3><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th></th></tr>'+S.o.slice().reverse().slice(0,50).map(function(o){return'<tr><td>'+dstr(o.t)+'</td><td>'+(o.k==="in"?"Income":"Expense")+'</td><td>'+esc(o.d)+'</td><td>'+(o.k==="in"?sg(o.amt):'<span class="neg">'+rs(o.amt)+'</span>')+'</td><td>'+pb("o",o.t)+'</td></tr>'}).join("")+'</table></div></div>'}
-function addO(){S.o.push({t:Date.now(),k:v("ok"),d:v("od"),amt:n("om")});save();render();return false}
+ +'<div class="card"><h3>Records'+rb("o")+'</h3><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th></th></tr>'+fl(S.o).slice().reverse().slice(0,50).map(function(o){return'<tr><td>'+dstr(o.t)+'</td><td>'+(o.k==="in"?"Income":"Expense")+'</td><td>'+esc(o.d)+'</td><td>'+(o.k==="in"?sg(o.amt):'<span class="neg">'+rs(o.amt)+'</span>')+'</td><td>'+pb("o",o.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function addO(){S.o.push({t:stamp(),k:v("ok"),d:v("od"),amt:n("om")});save();render();return false}
 /* PDF / PRINT */
 function cl(s,n){return String(s==null?'':s).replace(/[^\x20-\x7E]/g,'?').slice(0,n||40)}
 function toast(m){var t=$('tst');if(!t){t=document.createElement('div');t.id='tst';t.style.cssText='position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;max-width:90vw;font-size:14px';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500)}
@@ -199,8 +238,9 @@ async function dlFile(name,data,mime){var dl=null;try{if(window.claude&&claude.u
 async function savePdf(doc,name){try{await dlFile(name,doc.output('arraybuffer'),'application/pdf');toast('PDF saved. Open it to print.')}catch(e){toast(e&&e.code==='declined'?'Save cancelled.':'Could not save the PDF.')}}
 function head(doc,w,y){doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Hammad Mobile Shop & Repairing Lab',w/2,y,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Tel: +92 304 9330930',w/2,y+5,{align:'center'});return y+11}
 function rec(k,t){var J=jp();if(!J){toast('PDF library failed to load. Check your internet connection.');return}
- var r=S[k].filter(function(z){return z.t===t})[0];if(!r)return;var ti,p;
- if(k==='sales'){ti='Sales Receipt';p=[['Item',cl(r.name,22)],['Qty',r.qty],['Unit price',rs(r.total/(r.qty||1))],['Total',rs(r.total)]];if(r.cust)p.push(['Customer',cl(r.cust,20)])}
+ var r=k==='bill'?{t:t}:S[k].filter(function(z){return z.t===t})[0];if(!r)return;var ti,p;
+ if(k==='bill'){var ls=S.sales.filter(function(z){return z.bill===t});if(!ls.length)return;ti='Sales Bill';p=[];var sm=0;ls.forEach(function(z){sm+=z.total;p.push([cl(z.name,16),z.qty+' x '+rs(z.total/(z.qty||1))+' = '+rs(z.total)])});p.push(['Total',rs(sm)]);if(ls[0].cust)p.push(['Customer',cl(ls[0].cust,20)]);r.t=ls[0].t}
+ else if(k==='sales'){ti='Sales Receipt';p=[['Item',cl(r.name,22)],['Qty',r.qty],['Unit price',rs(r.total/(r.qty||1))],['Total',rs(r.total)]];if(r.cust)p.push(['Customer',cl(r.cust,20)])}
  else if(k==='loads'){ti=r.k==='sell'?'Load Receipt':'Load Purchase';p=[['Network',r.net],['Load',rs(r.amt)],[r.k==='sell'?'Received':'Paid',rs(r.cash)]];if(r.num)p.push(['Number',cl(r.num,20)])}
  else if(k==='x'){ti='Transfer Slip';p=[['Account',r.acc],['Type',r.k==='send'?'Sent':'Received'],['Amount',rs(r.amt)],['Fee',rs(r.fee)]];if(r.who)p.push(['Name',cl(r.who,20)])}
  else if(k==='o'){ti=r.k==='in'?'Income Slip':'Expense Slip';p=[['Detail',cl(r.d,24)],['Amount',rs(r.amt)]]}
@@ -208,21 +248,22 @@ function rec(k,t){var J=jp();if(!J){toast('PDF library failed to load. Check you
  p.unshift(['Date',dstr(r.t)]);
  var doc=new J({unit:'mm',format:[80,46+p.length*6]}),y=head(doc,80,10);
  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(ti,40,y,{align:'center'});y+=4;doc.line(5,y,75,y);y+=6;
- doc.setFont('helvetica','normal');doc.setFontSize(10);
+ doc.setFont('helvetica','normal');doc.setFontSize(k==='bill'?8.5:10);
  p.forEach(function(a){doc.text(String(a[0]),5,y);doc.text(String(a[1]),75,y,{align:'right'});y+=6});
  doc.line(5,y-3,75,y-3);doc.text('Thank you!',40,y+3,{align:'center'});
  savePdf(doc,'hammad-'+k+'-'+new Date(t).toISOString().slice(0,10)+'-'+t+'.pdf')}
 function rep(k){var J=jp();if(!J){toast('PDF library failed to load. Check your internet connection.');return}
- var ti,hd,w,rows=[],ft='',td=new Date().toDateString(),tm=mon(Date.now());
- if(k==='sales'){ti='Sales Report';hd=['Date','Item','Qty','Total','Profit','Customer'];w=[38,46,14,28,28,36];var a=0,b=0;S.sales.slice().reverse().forEach(function(s){a+=s.total;b+=s.profit;rows.push([dstr(s.t),cl(s.name,24),s.qty,rs(s.total),rs(s.profit),cl(s.cust,18)])});ft='Total sales: '+rs(a)+'   Total profit: '+rs(b)}
- else if(k==='loads'){ti='Mobile Load Report';hd=['Date','Network','Type','Load','Cash','Profit'];w=[38,26,26,34,34,32];var m=0;S.loads.slice().reverse().forEach(function(l){m+=l.profit||0;rows.push([dstr(l.t),l.net,l.k==='buy'?'Purchased':'Sold',rs(l.amt),rs(l.cash),l.k==='sell'?rs(l.profit):'-'])});ft='Total load profit: '+rs(m)}
- else if(k==='x'){ti='JazzCash / Easypaisa Report';hd=['Date','Account','Type','Amount','Fee','Name'];w=[38,26,24,32,26,44];var f=0;S.x.slice().reverse().forEach(function(x){f+=x.fee;rows.push([dstr(x.t),x.acc,x.k==='send'?'Sent':'Received',rs(x.amt),rs(x.fee),cl(x.who,20)])});ft='Total fees earned: '+rs(f)}
- else if(k==='o'){ti='Repairs and Expenses Report';hd=['Date','Type','Description','Amount'];w=[38,24,92,36];S.o.slice().reverse().forEach(function(o){rows.push([dstr(o.t),o.k==='in'?'Income':'Expense',cl(o.d,48),rs(o.amt)])})}
+ var ti,hd,w,rows=[],ft='',td=sdDate().toDateString(),tm=mon(sdDate().getTime());
+ if(k==='sales'){ti='Sales Report';hd=['Date','Item','Qty','Total','Profit','Customer'];w=[38,46,14,28,28,36];var a=0,b=0;fl(S.sales).slice().reverse().forEach(function(s){a+=s.total;b+=s.profit;rows.push([dstr(s.t),cl(s.name,24),s.qty,rs(s.total),rs(s.profit),cl(s.cust,18)])});ft='Total sales: '+rs(a)+'   Total profit: '+rs(b)}
+ else if(k==='loads'){ti='Mobile Load Report';hd=['Date','Network','Type','Load','Cash','Profit'];w=[38,26,26,34,34,32];var m=0;fl(S.loads).slice().reverse().forEach(function(l){m+=l.profit||0;rows.push([dstr(l.t),l.net,l.k==='buy'?'Purchased':'Sold',rs(l.amt),rs(l.cash),l.k==='sell'?rs(l.profit):'-'])});ft='Total load profit: '+rs(m)}
+ else if(k==='x'){ti='JazzCash / Easypaisa Report';hd=['Date','Account','Type','Amount','Fee','Name'];w=[38,26,24,32,26,44];var f=0;fl(S.x).slice().reverse().forEach(function(x){f+=x.fee;rows.push([dstr(x.t),x.acc,x.k==='send'?'Sent':'Received',rs(x.amt),rs(x.fee),cl(x.who,20)])});ft='Total fees earned: '+rs(f)}
+ else if(k==='o'){ti='Repairs and Expenses Report';hd=['Date','Type','Description','Amount'];w=[38,24,92,36];fl(S.o).slice().reverse().forEach(function(o){rows.push([dstr(o.t),o.k==='in'?'Income':'Expense',cl(o.d,48),rs(o.amt)])})}
+ else if(k==='sold'){ti='Items Sold';hd=['Item','Unit price','Qty','Total'];w=[90,36,24,40];var g=0,gq=0;soldRows().forEach(function(r){g+=r.total;gq+=r.qty;rows.push([cl(r.name,44),rs(r.price),r.qty,rs(r.total)])});ft='Items sold: '+gq+'   Total sales: '+rs(g)}
  else if(k==='stock'){ti='Inventory Report';hd=['Item','Category','Cost','Price','Qty'];w=[70,36,30,30,24];var v2=0;S.p.forEach(function(p){v2+=p.qty*p.cost;rows.push([cl(p.name,36),p.cat,rs(p.cost),rs(p.price),p.qty])});ft='Inventory value (at cost): '+rs(v2)}
- else if(k==='buys'){ti='Purchase Report';hd=['Date','Category','Item','Qty','Total cost'];w=[38,30,58,20,44];var c=0;S.buys.slice().reverse().forEach(function(u){c+=u.total;rows.push([dstr(u.t),pcat(u),cl(u.name,30),u.qty,rs(u.total)])});ft='Total purchases: '+rs(c)}
- else{var tod=k==='today',q=incomes(function(t){return tod?day(t)===td:mon(t)===tm});ti=tod?"Today's Summary":"This Month's Summary";hd=['Item','Amount'];w=[120,70];rows=[['Sales profit',rs(q.sale)],['Load profit',rs(q.load)],['Transfer fees',rs(q.fee)],['Repair income',rs(q.rep)],['Expenses',rs(q.exp)],['Net profit',rs(q.net)]]}
+ else if(k==='buys'){ti='Purchase Report';hd=['Date','Category','Item','Qty','Total cost'];w=[38,30,58,20,44];var c=0;fl(S.buys).slice().reverse().forEach(function(u){c+=u.total;rows.push([dstr(u.t),pcat(u),cl(u.name,30),u.qty,rs(u.total)])});ft='Total purchases: '+rs(c)}
+ else{var tod=k==='today',q=incomes(function(t){return tod?day(t)===td:mon(t)===tm});ti=tod?"Summary - "+fmtD(sdDate()):"Monthly Summary - "+sdDate().toLocaleDateString("en-GB",{month:"long",year:"numeric"});hd=['Item','Amount'];w=[120,70];rows=[['Sales profit',rs(q.sale)],['Load profit',rs(q.load)],['Transfer fees',rs(q.fee)],['Repair income',rs(q.rep)],['Expenses',rs(q.exp)],['Net profit',rs(q.net)]]}
  var doc=new J({unit:'mm',format:'a4'}),y=head(doc,210,14);
- doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(ti,10,y+2);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Printed: '+dstr(Date.now()),200,y+2,{align:'right'});y+=9;
+ doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(ti+(['sales','loads','x','o','buys','sold'].indexOf(k)>-1?' ('+(ALL?'All dates':fmtD(sdDate()))+')':''),10,y+2);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Printed: '+dstr(Date.now()),200,y+2,{align:'right'});y+=9;
  function hrow(){var x=10;doc.setFillColor(225,230,235);doc.rect(10,y-4.5,190,7,'F');doc.setFont('helvetica','bold');hd.forEach(function(h,i){doc.text(h,x+1,y);x+=w[i]});doc.setFont('helvetica','normal');y+=7}
  hrow();
  rows.forEach(function(r){if(y>280){doc.addPage();y=15;hrow()}var x=10;r.forEach(function(cc,i){doc.text(String(cc),x+1,y);x+=w[i]});y+=6;doc.setDrawColor(220);doc.line(10,y-4,200,y-4)});
@@ -241,8 +282,7 @@ async function dlBackup(){var d=new Date(),nm="hammad-shop-backup-"+d.toISOStrin
  }catch(e){err(e&&e.code==="declined"?"Download cancelled.":"Could not download. Please try again.")}}
 function restoreFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
  r.onload=function(){try{var j=JSON.parse(r.result),d=j.data||j;if(!d||!d.p||!d.sales)throw 0;
-  if(!confirm("This will replace the data on this device. Restore now?"))return;
-  S=fix(d);save();go("home")}catch(e){$("err2").textContent="This is not a valid backup file."}};
+  ask("This will replace the data on this device. Restore now?","Restore",function(){S=fix(d);save();go("home")})}catch(e){$("err2").textContent="This is not a valid backup file."}};
  r.onerror=function(){$("err2").textContent="The file could not be read."};r.readAsText(f)}
 function authed(){try{return sessionStorage.getItem("hm_auth")==="1"}catch(e){return window._au===1}}
 function login(){var u=$("lu").value.trim().toLowerCase(),p=$("lp").value;
