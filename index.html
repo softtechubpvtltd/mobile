@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hammad Mobile Shop – Management System</title>
+<meta name="claude:search" content="Management system for a mobile phone and accessories shop with a repairing lab. Tracks inventory, sales and profit, Jazz/Zong/Telenor/Ufone mobile load balances, JazzCash and Easypaisa transfers, repair income and expenses. Prints receipts and reports as PDF, with file backup and restore.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eceff3;--card:#fff;--ink:#17202b;--mut:#5d6b7a;--line:#d5dbe3;--ac:#0b6b52;--acs:#dff1ea;--warn:#b3261e;--gain:#0b6b52;--lgbg:linear-gradient(135deg,#e6edf6,#f7f9fc);--lgcard:#fff;--lgbrand:linear-gradient(160deg,#0f3d6e,#1a5fa3);--lgline:#d5dbe3;--lgac:#1d6fb8;--lgbtn:linear-gradient(180deg,#2a7fc8,#14578f);--lgbtc:#fff;--lgbts:#0b3a63;--lgink:#17202b;--lgmut:#5d6b7a;--lginp:#f4f6f9;--lgsh:0 24px 50px rgba(20,50,90,.18);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b232c;--ink:#e8edf2;--mut:#93a1b0;--line:#2d3945;--ac:#3fc59b;--acs:#1c3a31;--warn:#ff8a80;--gain:#3fc59b;color-scheme:dark;--lgbg:radial-gradient(900px 500px at 15% 0%,#1d3f73 0,transparent 60%),radial-gradient(700px 500px at 100% 100%,#3a2d0b 0,transparent 55%),#070f1d;--lgcard:#0c1830;--lgbrand:linear-gradient(160deg,#10264a,#0a1528);--lgline:#3a4a66;--lgac:#d4af37;--lgbtn:linear-gradient(180deg,#f0d57a,#c9a02c);--lgbtc:#1a1405;--lgbts:#8a6a14;--lgink:#fff;--lgmut:#aebbd0;--lginp:#071122;--lgsh:0 30px 60px rgba(0,0,0,.55);}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b232c;--ink:#e8edf2;--mut:#93a1b0;--line:#2d3945;--ac:#3fc59b;--acs:#1c3a31;--warn:#ff8a80;--gain:#3fc59b;color-scheme:dark;--lgbg:radial-gradient(900px 500px at 15% 0%,#1d3f73 0,transparent 60%),radial-gradient(700px 500px at 100% 100%,#3a2d0b 0,transparent 55%),#070f1d;--lgcard:#0c1830;--lgbrand:linear-gradient(160deg,#10264a,#0a1528);--lgline:#3a4a66;--lgac:#d4af37;--lgbtn:linear-gradient(180deg,#f0d57a,#c9a02c);--lgbtc:#1a1405;--lgbts:#8a6a14;--lgink:#fff;--lgmut:#aebbd0;--lginp:#071122;--lgsh:0 30px 60px rgba(0,0,0,.55);}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Sora",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;align-items:center;gap:12px;background:var(--ac);color:#fff;padding:12px 16px}
+header b{font-size:17px;display:block}header span{opacity:.85;font-size:13px}
+#mb{width:42px;height:42px;border:0;border-radius:10px;background:rgba(255,255,255,.18);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 10px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#mb i{display:block;height:3px;border-radius:2px;background:#fff}#mb:active{transform:translateY(3px);box-shadow:none}
+#nav{position:fixed;left:0;top:0;bottom:0;width:272px;max-width:82vw;z-index:30;background:var(--card);border-right:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top,0px)) 14px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;transform-origin:left center;transform:perspective(900px) rotateY(-75deg);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#nav.open{transform:perspective(900px) rotateY(0);opacity:1;pointer-events:auto;box-shadow:12px 0 40px rgba(0,0,0,.3)}
+#nav h4{margin:0 0 2px;font-size:15px}#nav p{margin:auto 0 0;color:var(--mut);font-size:12px}
+#ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}#ov.open{opacity:1;pointer-events:auto}
+.mi{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+.mi:hover{transform:translateX(4px)}.mi:active{transform:translateY(3px);box-shadow:none}.mi.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:900px;margin:0 auto;padding:14px 12px 40px}
+@keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(-16deg) translateY(16px)}to{opacity:1;transform:none}}
+#app>*{animation:flip .5s cubic-bezier(.2,.8,.2,1) both}#app>*:nth-child(2){animation-delay:.06s}#app>*:nth-child(3){animation-delay:.12s}#app>*:nth-child(n+4){animation-delay:.18s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 2px 0 var(--line);transition:transform .15s ease-out}
+h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px;box-shadow:0 3px 0 var(--line)}.stat small{color:var(--mut);display:block}.stat b{font-size:19px}
+.pos{color:var(--gain)}.neg{color:var(--warn)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
+label{font-size:12px;color:var(--mut);display:block}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+.btn{padding:10px 14px;border:0;border-radius:7px;background:var(--ac);color:#fff;font:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.28)}.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.s{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:5px 9px;font-size:13px;box-shadow:none}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
+.tag{background:var(--acs);color:var(--ac);padding:2px 8px;border-radius:20px;font-size:12px}
+.low{color:var(--warn);font-weight:600}.msg{color:var(--warn);font-size:13px;min-height:18px;margin-top:6px}.empty{color:var(--mut);padding:8px 0}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.item{text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;gap:2px;transition:transform .15s}
+.item:hover{transform:translateY(-2px) perspective(500px) rotateX(4deg)}.item:active{transform:translateY(2px);box-shadow:none}
+.item.on{border-color:var(--ac);background:var(--acs)}.item b{font-size:14px}.item small{color:var(--mut)}.item span{color:var(--ac);font-weight:600}
+.brow{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}.brow>span:first-child{width:112px}.brow>div{flex:1;background:var(--bg);border-radius:6px;height:12px}.brow>div>div{height:12px;border-radius:6px}.brow>span:last-child{width:92px;text-align:right}
+#lg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:var(--lgbg);color:var(--lgink)}
+.lgc{display:flex;flex-wrap:wrap;width:100%;max-width:780px;border:1px solid var(--lgline);border-radius:18px;overflow:hidden;background:var(--lgcard);box-shadow:var(--lgsh);animation:lgin .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lgin{from{opacity:0;transform:perspective(1000px) rotateX(14deg) translateY(30px)}to{opacity:1;transform:none}}
+.lgb{flex:1 1 280px;padding:34px 28px;display:flex;flex-direction:column;gap:6px;justify-content:center;background:var(--lgbrand);color:#fff}
+.lgb svg{width:68px;height:68px;margin-bottom:6px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3))}
+.lgb b{font-size:24px;line-height:1.15;color:#f3dc8c}.lgb b i{font-style:normal;font-weight:400;color:#dbe6f5;font-size:17px;display:block}
+.lgb small{color:#c9d6ea;font-size:13px}.lgb hr{border:0;border-top:1px solid rgba(255,255,255,.3);width:100%;margin:12px 0 8px}
+.lgb a{color:#fff;font-size:13px;text-decoration:none;overflow-wrap:anywhere;display:block;margin-top:4px}
+.lgf{flex:1 1 300px;padding:34px 28px}.lgf h2{font-size:22px;margin:0 0 2px;color:var(--lgink)}.lgf p{margin:0 0 8px;color:var(--lgmut);font-size:13px}
+.lgf form{display:block}.lgf label{color:var(--lgmut);margin-top:14px}.lgf input{background:var(--lginp);border:1px solid var(--lgline);color:var(--lgink);padding:11px}.lgf input:focus{outline:2px solid var(--lgac);border-color:var(--lgac)}
+.lgf .btn{width:100%;margin-top:18px;background:var(--lgbtn);color:var(--lgbtc);font-weight:600;box-shadow:0 4px 0 var(--lgbts)}.lgf .btn:active{transform:translateY(4px);box-shadow:none}
+.lgf .msg{color:var(--warn)}
+.tgl{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:101;padding:8px 14px;border-radius:20px;border:1px solid var(--lgline);background:var(--lgcard);color:var(--lgink);font:inherit;font-size:13px;cursor:pointer}
+header .tgb{margin-left:auto;flex:none}
+@media (prefers-reduced-motion:reduce){.lgc{animation:none}}
+@media (prefers-reduced-motion:reduce){#app>*{animation:none}#nav{transition:opacity .2s}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="lg"><button class="tgb tgl" onclick="toggleTheme()" type="button"></button><div class="lgc"><div class="lgb"><svg viewBox="0 0 64 64" aria-label="Softtech Hub logo"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e08a"/><stop offset="1" stop-color="#b8861b"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="#0b1b34" stroke="url(#gg)" stroke-width="3"/><path d="M41 22c-2-3-6-4-9-4-5 0-8 2.5-8 6 0 8 18 4 18 12 0 3.5-3.5 6-9 6-4 0-8-1.5-10-4.5" fill="none" stroke="url(#gg)" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="20" r="2.5" fill="#f6e08a"/><circle cx="18" cy="44" r="2.5" fill="#f6e08a"/></svg><b>Softtech Hub<i>Pvt Ltd</i></b><small>Software company</small><hr><a href="mailto:softtechubpvtltd@gmail.com">softtechubpvtltd@gmail.com</a><a href="tel:+923198716176">+92 319 8716176</a></div><div class="lgf"><h2>Welcome back</h2><p>Hammad Mobile Shop &amp; Repairing Lab</p><form onsubmit="return login()"><label>Username</label><input id="lu" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn">Sign In</button><div class="msg" id="lge"></div></form></div></div></div>
+<header><button id="mb" onclick="menu(1)" aria-label="Open menu"><i></i><i></i><i></i></button><div><b>Hammad Mobile Shop &amp; Repairing Lab</b><span id="ttl">Home</span></div><button class="tgb btn s" onclick="toggleTheme()" type="button"></button></header>
+<div id="ov" onclick="menu(0)"></div>
+<aside id="nav"></aside>
+<main id="app"></main>
+<script>
+var CATS=["Mobile Phone","Back Cover","Charger","Handsfree","Data Cable","Battery","Power Bank","Screen Protector","Other"];
+var NETS=["Jazz","Zong","Telenor","Ufone","SCOM"];
+var ACCS=["JazzCash","Easypaisa","Bank","Other"];
+var TABS=[["home","Home"],["buy","Purchase"],["fin","Finance"],["stock","Inventory"],["load","Mobile Load"],["xfer","JazzCash / Easypaisa"],["other","Repairs and Expenses"],["data","Backup and Restore"]];
+var S=load(),tab="home";
+function def(){var w={};NETS.forEach(function(n){w[n]={bal:0,cost:0}});return{p:[],sales:[],buys:[],loads:[],x:[],o:[],w:w}}
+function fix(d){var b=def();for(var k in b)if(!d[k])d[k]=b[k];NETS.forEach(function(x){if(!d.w[x])d.w[x]={bal:0,cost:0}});return d}
+function load(){try{var d=JSON.parse(localStorage.getItem("hm"));if(d&&d.p)return fix(d)}catch(e){}return def()}
+function save(){try{localStorage.setItem("hm",JSON.stringify(S))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function n(i){return parseFloat($(i).value)||0}
+function v(i){return $(i).value.trim()}
+function rs(x){return "Rs "+Math.round(x).toLocaleString("en-PK")}
+function sg(x){return '<span class="'+(x<0?"neg":"pos")+'">'+rs(x)+'</span>'}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function opts(a){return a.map(function(x){return"<option>"+x+"</option>"}).join("")}
+function dstr(t){var d=new Date(t);return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
+function day(t){return new Date(t).toDateString()}
+function mon(t){var d=new Date(t);return d.getFullYear()+"-"+d.getMonth()}
+function err(m){var e=$("err");if(e)e.textContent=m}
+function go(t){tab=t;render()}
+function menu(o){$("nav").classList.toggle("open",!!o);$("ov").classList.toggle("open",!!o)}
+function render(){
+ $("nav").innerHTML='<h4>Menu</h4>'+TABS.map(function(t){return'<button class="mi '+(t[0]===tab?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join("")+'<button class="mi" onclick="logout()">Log out</button><p>Hammad Mobile Shop &amp; Repairing Lab<br>+92 304 9330930<br>Powered by Softtech Hub Pvt Ltd</p>';
+ TABS.forEach(function(t){if(t[0]===tab)$("ttl").textContent=t[1]});
+ menu(0);
+ $("app").innerHTML=({home:home,buy:buy,fin:finance,stock:stock,load:loadTab,xfer:xfer,other:other,data:data})[tab]();
+ window.scrollTo(0,0)}
+function st(a,b){return'<div class="stat"><small>'+a+'</small><b>'+b+'</b></div>'}
+function pb(k,t){return '<button class="btn s" onclick="rec(\''+k+'\','+t+')">PDF / Print</button>'}
+function rb(k){return ' <button class="btn s" style="margin-left:8px" onclick="rep(\''+k+'\')">Report PDF / Print</button>'}
+function incomes(f){var r={sale:0,load:0,fee:0,rep:0,exp:0};
+ S.sales.forEach(function(s){if(f(s.t))r.sale+=s.profit});
+ S.loads.forEach(function(s){if(s.k==="sell"&&f(s.t))r.load+=s.profit});
+ S.x.forEach(function(s){if(f(s.t))r.fee+=s.fee});
+ S.o.forEach(function(s){if(f(s.t)){if(s.k==="in")r.rep+=s.amt;else r.exp+=s.amt}});
+ r.net=r.sale+r.load+r.fee+r.rep-r.exp;return r}
+/* FINANCE */
+function days(n){var a=[];for(var i=n-1;i>=0;i--){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);a.push(d)}return a}
+function spark(vals,col){var mx=Math.max.apply(null,vals.concat([1])),mn=Math.min.apply(null,vals.concat([0])),rg=(mx-mn)||1;
+ var pts=vals.map(function(x,i){return(i*100/(vals.length-1)).toFixed(1)+","+(27-(x-mn)/rg*24).toFixed(1)}).join(" ");
+ return'<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:30px;display:block;margin-top:6px"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'}
+function finance(){var td=new Date().toDateString(),tm=mon(Date.now()),D=days(14);
+ var ser=D.map(function(d){var k=d.toDateString();return incomes(function(t){return day(t)===k})});
+ var T=incomes(function(t){return day(t)===td}),M=incomes(function(t){return mon(t)===tm});
+ var defs=[["Sales profit","sale"],["Load profit","load"],["Transfer fees","fee"],["Repair income","rep"],["Expenses","exp"],["Net profit","net"]];
+ function cards(r){return'<div class="grid">'+defs.map(function(d){var vals=ser.slice(-7).map(function(x){return x[d[1]]}),bad=d[1]==="exp";
+  return'<div class="stat"><small>'+d[0]+'</small><b>'+(bad?'<span class="neg">'+rs(r[d[1]])+'</span>':sg(r[d[1]]))+'</b>'+spark(vals,bad?"var(--warn)":"var(--ac)")+'</div>'}).join("")+'</div>'}
+ var nv=ser.map(function(x){return x.net}),mx=Math.max.apply(null,nv.map(Math.abs).concat([1])),bw=320/14;
+ var bars=nv.map(function(x,i){var h=Math.max(Math.abs(x)/mx*48,x?1.5:0);return'<rect x="'+(i*bw+4).toFixed(1)+'" y="'+(x>=0?58-h:58)+'" width="'+(bw-8).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(x<0?"var(--warn)":"var(--ac)")+'"/><text x="'+(i*bw+bw/2).toFixed(1)+'" y="116" font-size="9" text-anchor="middle" fill="var(--mut)">'+D[i].getDate()+'</text>'}).join("");
+ var parts=[["Sales profit",M.sale,"var(--ac)"],["Load profit",M.load,"var(--ac)"],["Transfer fees",M.fee,"var(--ac)"],["Repair income",M.rep,"var(--ac)"],["Expenses",M.exp,"var(--warn)"]],pm=Math.max.apply(null,parts.map(function(p){return p[1]}).concat([1]));
+ var val=0,low=[];S.p.forEach(function(p){val+=p.qty*p.cost;if(p.qty<=p.min)low.push(p)});
+ var pcs={},ptot=0;S.buys.forEach(function(b){if(mon(b.t)!==tm)return;var c=pcat(b);pcs[c]=(pcs[c]||0)+b.total;ptot+=b.total});var pk=Object.keys(pcs).sort(function(a,b){return pcs[b]-pcs[a]}),pmx=Math.max.apply(null,pk.map(function(k){return pcs[k]}).concat([1]));
+ return'<div class="card"><h2>Today'+rb("today")+'</h2>'+cards(T)+'<small style="color:var(--mut)">Small graphs show the last 7 days.</small></div>'
+ +'<div class="card"><h2>This Month'+rb("month")+'</h2>'+cards(M)+'</div>'
+ +'<div class="card"><h3>Net profit, last 14 days</h3><svg viewBox="0 0 320 120" style="width:100%;height:auto;display:block"><line x1="0" y1="58" x2="320" y2="58" stroke="var(--line)"/>'+bars+'</svg></div>'
+ +'<div class="card"><h3>Where this month\'s money comes from</h3>'+parts.map(function(p){return'<div class="brow"><span>'+p[0]+'</span><div><div style="width:'+(p[1]/pm*100).toFixed(1)+'%;background:'+p[2]+'"></div></div><span>'+rs(p[1])+'</span></div>'}).join("")+'</div>'
+ +'<div class="card"><h3>Purchases this month: '+rs(ptot)+rb("buys")+'</h3>'+(pk.length?pk.map(function(k){return'<div class="brow"><span>'+k+'</span><div><div style="width:'+(pcs[k]/pmx*100).toFixed(1)+'%;background:'+(k==="Balance"?"var(--warn)":"var(--ac)")+'"></div></div><span>'+rs(pcs[k])+'</span></div>'}).join(""):'<div class="empty">No purchases recorded this month.</div>')+'</div>'
+ +'<div class="card"><h2>Inventory and Balances</h2><div class="grid">'+st("Inventory value (at cost)",rs(val))+st("Items in catalogue",S.p.length)+NETS.map(function(k){return st(k+" load balance",rs(S.w[k].bal))}).join("")+'</div></div>'
+ +'<div class="card"><h3>Low Stock</h3>'+(low.length?low.map(function(p){return'<div><span class="low">'+esc(p.name)+'</span> – only '+p.qty+' left</div>'}).join(""):'<div class="empty">All items are sufficiently stocked.</div>')+'</div>'}
+/* INVENTORY */
+function pcat(b){return b.cat||(S.p.filter(function(p){return p.name===b.name})[0]||{}).cat||"Other"}
+function stock(){
+ var rows=S.p.map(function(p,i){return'<tr><td>'+esc(p.name)+'</td><td><span class="tag">'+p.cat+'</span></td><td>'+rs(p.cost)+'</td><td>'+rs(p.price)+'</td><td class="'+(p.qty<=p.min?"low":"")+'">'+p.qty+'</td><td><button class="btn s" onclick="restock('+i+')">Restock</button> <button class="btn s" onclick="delP('+i+')">Delete</button></td></tr>'}).join("");
+ return'<div class="card"><h2>Stock List'+rb("stock")+' <button class="btn s" style="margin-left:8px" onclick="go(\'buy\')">New Purchase</button></h2>'+(S.p.length?'<div class="tw"><table><tr><th>Item</th><th>Category</th><th>Cost</th><th>Price</th><th>Qty</th><th></th></tr>'+rows+'</table></div>':'<div class="empty">No items yet. Record your first purchase to add items to stock.</div>')+'</div>'}
+function restock(i){var q=parseFloat(prompt("Quantity received?"));if(!q||q<0)return;var c=parseFloat(prompt("New cost price per piece?",S.p[i].cost));if(isNaN(c))c=S.p[i].cost;
+ var p=S.p[i];p.qty+=q;p.cost=c;S.buys.push({t:Date.now(),name:p.name,qty:q,total:q*c,cat:p.cat});save();render()}
+function delP(i){if(confirm("Delete this item?")){S.p.splice(i,1);save();render()}}
+/* PURCHASE */
+var _pc="Balance";
+function setPc(c){_pc=c;render()}
+function buy(){var cats=["Balance"].concat(CATS),f;
+ if(_pc==="Balance"){f='<form onsubmit="return buyLoad()"><div><label>Network</label><select id="bn">'+opts(NETS)+'</select></div><div><label>Load amount received</label><input id="ba" type="number" min="1" required></div><div><label>Amount paid</label><input id="bc" type="number" min="0" required></div><button class="btn">Save Purchase</button></form>'}
+ else{var sv=S.p.filter(function(p){return p.cat===_pc});
+  f=(sv.length?'<div style="margin-bottom:10px"><label>Saved items (tap to select)</label>'+sv.map(function(p){return'<button type="button" class="btn s" style="margin:4px 4px 0 0" onclick="fillItem('+p.id+')">'+esc(p.name)+'</button>'}).join("")+'</div>':'')
+  +'<form onsubmit="return buyItem()"><div><label>Item name</label><input id="in" list="dl" oninput="matchItem()" required><datalist id="dl">'+sv.map(function(p){return'<option value="'+esc(p.name)+'">'}).join("")+'</datalist></div><div><label>Quantity purchased</label><input id="iq" type="number" min="1" required></div><div><label>Cost price (per piece)</label><input id="ic" type="number" min="0" required></div><div><label>Selling price (per piece)</label><input id="ip" type="number" min="0" required></div><button class="btn">Save Purchase</button></form>'}
+ return'<div class="card"><h2>What did you purchase?</h2><div style="max-width:320px;margin-bottom:12px"><label>Category</label><select onchange="setPc(this.value)">'+cats.map(function(c){return'<option'+(c===_pc?" selected":"")+'>'+c+'</option>'}).join("")+'</select></div>'+f+'<div class="msg" id="err"></div></div>'
+ +'<div class="card"><h3>Purchase History'+rb("buys")+'</h3>'+(S.buys.length?'<div class="tw"><table><tr><th>Date</th><th>Category</th><th>Item</th><th>Qty</th><th>Total cost</th><th></th></tr>'+S.buys.slice().reverse().slice(0,30).map(function(b){return'<tr><td>'+dstr(b.t)+'</td><td><span class="tag">'+pcat(b)+'</span></td><td>'+esc(b.name)+'</td><td>'+b.qty+'</td><td>'+rs(b.total)+'</td><td>'+pb("buys",b.t)+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">Purchases will be listed here.</div>')+'</div>'}
+function fillItem(id){var p=S.p.filter(function(x){return x.id===id})[0];if(!p)return;$("in").value=p.name;$("ic").value=p.cost;$("ip").value=p.price;$("iq").focus()}
+function matchItem(){var nm=v("in").toLowerCase(),p=S.p.filter(function(x){return x.cat===_pc&&x.name.toLowerCase()===nm})[0];if(p){$("ic").value=p.cost;$("ip").value=p.price}}
+function buyItem(){var nm=v("in"),q=n("iq"),c=n("ic"),pr=n("ip"),p=S.p.filter(function(x){return x.cat===_pc&&x.name.toLowerCase()===nm.toLowerCase()})[0];
+ if(p){p.qty+=q;p.cost=c;p.price=pr}else{p={id:Date.now(),name:nm,cat:_pc,cost:c,price:pr,qty:q,min:2};S.p.push(p)}
+ S.buys.push({t:Date.now(),name:p.name,qty:q,total:q*c,cat:_pc});save();render();toast("Purchase saved: "+rs(q*c));return false}
+/* HOME - SELL */
+var _sel=null;
+function home(){var td=new Date().toDateString(),tot=0,pr=0;S.sales.forEach(function(x){if(day(x.t)===td){tot+=x.total;pr+=x.profit}});
+ var it=S.p.filter(function(p){return p.qty>0});
+ return'<div class="card"><h2>What are you selling? <button class="btn s" style="margin-left:8px" onclick="go(\'buy\')">New Purchase</button></h2>'+(it.length?'<input id="srch" placeholder="Search items" oninput="filt(this.value)"><div class="items">'+it.map(function(p){return'<button class="item'+(p.id===_sel?" on":"")+'" data-id="'+p.id+'" data-n="'+esc(p.name.toLowerCase())+'" onclick="pick('+p.id+')"><b>'+esc(p.name)+'</b><small>'+p.cat+'</small><span>'+rs(p.price)+'</span><small>'+p.qty+' in stock</small></button>'}).join("")+'</div>':'<div class="empty">No items in stock. Add items under Inventory first.</div>')+'</div>'
+ +'<div class="card" id="pan">'+panel()+'</div>'
+ +'<div class="card"><h3>Today: '+rs(tot)+' in sales, profit '+sg(pr)+rb("sales")+'</h3><div class="tw"><table><tr><th>Date</th><th>Item</th><th>Qty</th><th>Total</th><th>Profit</th><th>Customer</th><th></th></tr>'+S.sales.slice().reverse().slice(0,20).map(function(s){return'<tr><td>'+dstr(s.t)+'</td><td>'+esc(s.name)+'</td><td>'+s.qty+'</td><td>'+rs(s.total)+'</td><td>'+sg(s.profit)+'</td><td>'+esc(s.cust||"")+'</td><td>'+pb("sales",s.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function panel(){var p=S.p.filter(function(x){return x.id===_sel})[0];
+ if(!p)return'<div class="empty">Tap an item above to start a sale.</div>';
+ return'<h3>'+esc(p.name)+' <span class="tag">'+p.qty+' in stock</span></h3><form onsubmit="return doSale()"><div><label>Quantity</label><input id="sq" type="number" min="1" value="1" oninput="tt()" required></div><div><label>Unit price</label><input id="sp" type="number" min="0" value="'+p.price+'" oninput="tt()" required></div><div><label>Customer (optional)</label><input id="sc"></div><div><label>Total</label><b id="tt" style="font-size:20px">'+rs(p.price)+'</b></div><button class="btn">Complete Sale</button></form><div class="msg" id="err"></div>'}
+function tt(){$("tt").textContent=rs(n("sq")*n("sp"))}
+function pick(id){_sel=id;$("pan").innerHTML=panel();document.querySelectorAll(".item").forEach(function(b){b.classList.toggle("on",+b.dataset.id===id)});$("pan").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function filt(q){q=q.toLowerCase();document.querySelectorAll(".item").forEach(function(b){b.style.display=b.dataset.n.indexOf(q)>-1?"":"none"})}
+function doSale(){var p=S.p.filter(function(x){return x.id===_sel})[0],q=n("sq"),pr=n("sp");
+ if(!p)return false;if(q>p.qty){err("Only "+p.qty+" in stock.");return false}
+ p.qty-=q;S.sales.push({t:Date.now(),name:p.name,qty:q,total:q*pr,profit:q*(pr-p.cost),cust:v("sc")});_sel=null;save();render();toast("Sale completed: "+rs(q*pr));return false}
+/* MOBILE LOAD */
+function loadTab(){
+ return'<div class="card"><h2>Network Balances</h2><div class="grid">'+NETS.map(function(k){return st(k+" load balance",rs(S.w[k].bal))}).join("")+'</div></div>'
+ +'<div class="card"><h2>Sell Load (to customer)</h2><form onsubmit="return sellLoad()"><div><label>Network</label><select id="sn">'+opts(NETS)+'</select></div><div><label>Load amount</label><input id="sa" type="number" min="1" required></div><div><label>Amount received</label><input id="sm" type="number" min="0" required></div><div><label>Mobile number (optional)</label><input id="sx"></div><button class="btn">Send Load</button></form><div class="msg" id="err"></div></div>'
+ +'<div class="card"><h3>Load History'+rb("loads")+'</h3><div class="tw"><table><tr><th>Date</th><th>Network</th><th>Type</th><th>Load</th><th>Cash</th><th>Profit</th><th></th></tr>'+S.loads.slice().reverse().slice(0,40).map(function(l){return'<tr><td>'+dstr(l.t)+'</td><td>'+l.net+'</td><td>'+(l.k==="buy"?"Purchased":"Sold")+'</td><td>'+rs(l.amt)+'</td><td>'+rs(l.cash)+'</td><td>'+(l.k==="sell"?sg(l.profit):"-")+'</td><td>'+pb("loads",l.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function buyLoad(){var k=v("bn"),a=n("ba"),c=n("bc"),w=S.w[k],t=Date.now();w.bal+=a;w.cost+=c;S.loads.push({t:t,net:k,k:"buy",amt:a,cash:c,profit:0});S.buys.push({t:t,name:k+" Load",qty:1,total:c,cat:"Balance"});save();render();toast("Balance purchase saved: "+rs(c));return false}
+function sellLoad(){var k=v("sn"),a=n("sa"),m=n("sm"),w=S.w[k];
+ if(a>w.bal){err(k+" balance is only "+rs(w.bal)+".");return false}
+ var rate=w.bal?w.cost/w.bal:1,cst=a*rate;w.bal-=a;w.cost-=cst;
+ S.loads.push({t:Date.now(),net:k,k:"sell",amt:a,cash:m,profit:m-cst,num:v("sx")});save();render();return false}
+/* TRANSFERS */
+function xfer(){var sum={};ACCS.forEach(function(a){sum[a]={s:0,r:0}});S.x.forEach(function(x){sum[x.acc][x.k==="send"?"s":"r"]+=x.amt});
+ return'<div class="card"><h2>Record a Transfer</h2><form onsubmit="return addX()"><div><label>Account</label><select id="xa">'+opts(ACCS)+'</select></div><div><label>Type</label><select id="xk"><option value="send">Sent to customer</option><option value="recv">Received from customer</option></select></div><div><label>Amount</label><input id="xm" type="number" min="1" required></div><div><label>My fee / commission</label><input id="xf" type="number" min="0" value="0"></div><div><label>Name / number</label><input id="xn"></div><button class="btn">Save Transfer</button></form></div>'
+ +'<div class="card"><h2>Account Summary</h2><div class="grid">'+ACCS.map(function(a){return st(a,'Sent '+rs(sum[a].s)+'<br><small>Received '+rs(sum[a].r)+'</small>')}).join("")+'</div></div>'
+ +'<div class="card"><h3>Transfer Records'+rb("x")+'</h3><div class="tw"><table><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th><th>Fee</th><th>Name</th><th></th></tr>'+S.x.slice().reverse().slice(0,40).map(function(x){return'<tr><td>'+dstr(x.t)+'</td><td>'+x.acc+'</td><td>'+(x.k==="send"?"Sent":"Received")+'</td><td>'+rs(x.amt)+'</td><td>'+rs(x.fee)+'</td><td>'+esc(x.who||"")+'</td><td>'+pb("x",x.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function addX(){S.x.push({t:Date.now(),acc:v("xa"),k:v("xk"),amt:n("xm"),fee:n("xf"),who:v("xn")});save();render();return false}
+/* REPAIRS AND EXPENSES */
+function other(){
+ return'<div class="card"><h2>Record Repair Income or Expense</h2><form onsubmit="return addO()"><div><label>Type</label><select id="ok"><option value="in">Repair / other income</option><option value="out">Expense</option></select></div><div><label>Description (e.g. screen replacement, rent, electricity bill)</label><input id="od" required></div><div><label>Amount</label><input id="om" type="number" min="1" required></div><button class="btn">Save Entry</button></form></div>'
+ +'<div class="card"><h3>Records'+rb("o")+'</h3><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th></th></tr>'+S.o.slice().reverse().slice(0,50).map(function(o){return'<tr><td>'+dstr(o.t)+'</td><td>'+(o.k==="in"?"Income":"Expense")+'</td><td>'+esc(o.d)+'</td><td>'+(o.k==="in"?sg(o.amt):'<span class="neg">'+rs(o.amt)+'</span>')+'</td><td>'+pb("o",o.t)+'</td></tr>'}).join("")+'</table></div></div>'}
+function addO(){S.o.push({t:Date.now(),k:v("ok"),d:v("od"),amt:n("om")});save();render();return false}
+/* PDF / PRINT */
+function cl(s,n){return String(s==null?'':s).replace(/[^\x20-\x7E]/g,'?').slice(0,n||40)}
+function toast(m){var t=$('tst');if(!t){t=document.createElement('div');t.id='tst';t.style.cssText='position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;max-width:90vw;font-size:14px';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4500)}
+function jp(){return window.jspdf&&window.jspdf.jsPDF}
+async function dlFile(name,data,mime){var dl=null;try{if(window.claude&&claude.use)dl=await claude.use("downloads")}catch(e){}
+ if(dl){await dl.save({filename:name,data:data});return}
+ var b=new Blob([data],{type:mime}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function savePdf(doc,name){try{await dlFile(name,doc.output('arraybuffer'),'application/pdf');toast('PDF saved. Open it to print.')}catch(e){toast(e&&e.code==='declined'?'Save cancelled.':'Could not save the PDF.')}}
+function head(doc,w,y){doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Hammad Mobile Shop & Repairing Lab',w/2,y,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Tel: +92 304 9330930',w/2,y+5,{align:'center'});return y+11}
+function rec(k,t){var J=jp();if(!J){toast('PDF library failed to load. Check your internet connection.');return}
+ var r=S[k].filter(function(z){return z.t===t})[0];if(!r)return;var ti,p;
+ if(k==='sales'){ti='Sales Receipt';p=[['Item',cl(r.name,22)],['Qty',r.qty],['Unit price',rs(r.total/(r.qty||1))],['Total',rs(r.total)]];if(r.cust)p.push(['Customer',cl(r.cust,20)])}
+ else if(k==='loads'){ti=r.k==='sell'?'Load Receipt':'Load Purchase';p=[['Network',r.net],['Load',rs(r.amt)],[r.k==='sell'?'Received':'Paid',rs(r.cash)]];if(r.num)p.push(['Number',cl(r.num,20)])}
+ else if(k==='x'){ti='Transfer Slip';p=[['Account',r.acc],['Type',r.k==='send'?'Sent':'Received'],['Amount',rs(r.amt)],['Fee',rs(r.fee)]];if(r.who)p.push(['Name',cl(r.who,20)])}
+ else if(k==='o'){ti=r.k==='in'?'Income Slip':'Expense Slip';p=[['Detail',cl(r.d,24)],['Amount',rs(r.amt)]]}
+ else{ti=pcat(r)==='Balance'?'Balance Purchase':'Stock Purchase';p=[['Category',pcat(r)],['Item',cl(r.name,22)],['Qty',r.qty],['Total cost',rs(r.total)]]}
+ p.unshift(['Date',dstr(r.t)]);
+ var doc=new J({unit:'mm',format:[80,46+p.length*6]}),y=head(doc,80,10);
+ doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(ti,40,y,{align:'center'});y+=4;doc.line(5,y,75,y);y+=6;
+ doc.setFont('helvetica','normal');doc.setFontSize(10);
+ p.forEach(function(a){doc.text(String(a[0]),5,y);doc.text(String(a[1]),75,y,{align:'right'});y+=6});
+ doc.line(5,y-3,75,y-3);doc.text('Thank you!',40,y+3,{align:'center'});
+ savePdf(doc,'hammad-'+k+'-'+new Date(t).toISOString().slice(0,10)+'-'+t+'.pdf')}
+function rep(k){var J=jp();if(!J){toast('PDF library failed to load. Check your internet connection.');return}
+ var ti,hd,w,rows=[],ft='',td=new Date().toDateString(),tm=mon(Date.now());
+ if(k==='sales'){ti='Sales Report';hd=['Date','Item','Qty','Total','Profit','Customer'];w=[38,46,14,28,28,36];var a=0,b=0;S.sales.slice().reverse().forEach(function(s){a+=s.total;b+=s.profit;rows.push([dstr(s.t),cl(s.name,24),s.qty,rs(s.total),rs(s.profit),cl(s.cust,18)])});ft='Total sales: '+rs(a)+'   Total profit: '+rs(b)}
+ else if(k==='loads'){ti='Mobile Load Report';hd=['Date','Network','Type','Load','Cash','Profit'];w=[38,26,26,34,34,32];var m=0;S.loads.slice().reverse().forEach(function(l){m+=l.profit||0;rows.push([dstr(l.t),l.net,l.k==='buy'?'Purchased':'Sold',rs(l.amt),rs(l.cash),l.k==='sell'?rs(l.profit):'-'])});ft='Total load profit: '+rs(m)}
+ else if(k==='x'){ti='JazzCash / Easypaisa Report';hd=['Date','Account','Type','Amount','Fee','Name'];w=[38,26,24,32,26,44];var f=0;S.x.slice().reverse().forEach(function(x){f+=x.fee;rows.push([dstr(x.t),x.acc,x.k==='send'?'Sent':'Received',rs(x.amt),rs(x.fee),cl(x.who,20)])});ft='Total fees earned: '+rs(f)}
+ else if(k==='o'){ti='Repairs and Expenses Report';hd=['Date','Type','Description','Amount'];w=[38,24,92,36];S.o.slice().reverse().forEach(function(o){rows.push([dstr(o.t),o.k==='in'?'Income':'Expense',cl(o.d,48),rs(o.amt)])})}
+ else if(k==='stock'){ti='Inventory Report';hd=['Item','Category','Cost','Price','Qty'];w=[70,36,30,30,24];var v2=0;S.p.forEach(function(p){v2+=p.qty*p.cost;rows.push([cl(p.name,36),p.cat,rs(p.cost),rs(p.price),p.qty])});ft='Inventory value (at cost): '+rs(v2)}
+ else if(k==='buys'){ti='Purchase Report';hd=['Date','Category','Item','Qty','Total cost'];w=[38,30,58,20,44];var c=0;S.buys.slice().reverse().forEach(function(u){c+=u.total;rows.push([dstr(u.t),pcat(u),cl(u.name,30),u.qty,rs(u.total)])});ft='Total purchases: '+rs(c)}
+ else{var tod=k==='today',q=incomes(function(t){return tod?day(t)===td:mon(t)===tm});ti=tod?"Today's Summary":"This Month's Summary";hd=['Item','Amount'];w=[120,70];rows=[['Sales profit',rs(q.sale)],['Load profit',rs(q.load)],['Transfer fees',rs(q.fee)],['Repair income',rs(q.rep)],['Expenses',rs(q.exp)],['Net profit',rs(q.net)]]}
+ var doc=new J({unit:'mm',format:'a4'}),y=head(doc,210,14);
+ doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(ti,10,y+2);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Printed: '+dstr(Date.now()),200,y+2,{align:'right'});y+=9;
+ function hrow(){var x=10;doc.setFillColor(225,230,235);doc.rect(10,y-4.5,190,7,'F');doc.setFont('helvetica','bold');hd.forEach(function(h,i){doc.text(h,x+1,y);x+=w[i]});doc.setFont('helvetica','normal');y+=7}
+ hrow();
+ rows.forEach(function(r){if(y>280){doc.addPage();y=15;hrow()}var x=10;r.forEach(function(cc,i){doc.text(String(cc),x+1,y);x+=w[i]});y+=6;doc.setDrawColor(220);doc.line(10,y-4,200,y-4)});
+ if(!rows.length)doc.text('No records.',11,y);
+ if(ft){y+=4;if(y>285){doc.addPage();y=15}doc.setFont('helvetica','bold');doc.text(ft,10,y)}
+ savePdf(doc,'hammad-report-'+k+'-'+new Date().toISOString().slice(0,10)+'.pdf')}
+/* BACKUP */
+function data(){var last="";try{last=localStorage.getItem("hm_last")||""}catch(e){}
+ return'<div class="card"><h2>Download Backup</h2><p>All data (inventory, sales, load, transfers, expenses) is saved into one .json file. Download it before changing your computer or phone, and keep it somewhere safe.</p><p><button class="btn" onclick="dlBackup()">Download Backup File</button></p><p style="color:var(--mut);font-size:13px">'+(last?"Last backup: "+last:"No backup taken yet.")+'</p><div class="msg" id="err"></div></div>'
+ +'<div class="card"><h2>Restore from Backup</h2><p>Open this app on the new device, then choose your backup file. Existing data on this device will be replaced.</p><input type="file" id="rf" accept=".json,application/json" onchange="restoreFile(this)"><div class="msg" id="err2"></div></div>'}
+async function dlBackup(){var d=new Date(),nm="hammad-shop-backup-"+d.toISOString().slice(0,10)+".json";
+ var txt=JSON.stringify({app:"hammad-shop",ver:1,saved:d.toISOString(),data:S},null,1);
+ try{await dlFile(nm,txt,"application/json");
+  try{localStorage.setItem("hm_last",dstr(Date.now()))}catch(e){}
+  render();$("err").style.color="var(--gain)";err("Backup file saved.")
+ }catch(e){err(e&&e.code==="declined"?"Download cancelled.":"Could not download. Please try again.")}}
+function restoreFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var j=JSON.parse(r.result),d=j.data||j;if(!d||!d.p||!d.sales)throw 0;
+  if(!confirm("This will replace the data on this device. Restore now?"))return;
+  S=fix(d);save();go("home")}catch(e){$("err2").textContent="This is not a valid backup file."}};
+ r.onerror=function(){$("err2").textContent="The file could not be read."};r.readAsText(f)}
+function authed(){try{return sessionStorage.getItem("hm_auth")==="1"}catch(e){return window._au===1}}
+function login(){var u=$("lu").value.trim().toLowerCase(),p=$("lp").value;
+ if(u==="hammad"&&p==="Admin@123"){try{sessionStorage.setItem("hm_auth","1")}catch(e){}window._au=1;$("lg").style.display="none";$("lp").value="";$("lge").textContent="";render()}
+ else $("lge").textContent="Incorrect username or password.";return false}
+function logout(){try{sessionStorage.removeItem("hm_auth")}catch(e){}window._au=0;menu(0);$("lg").style.display="flex";$("lu").value=""}
+function curTheme(){var t=document.documentElement.dataset.theme;return t||(window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}
+function tlabel(){document.querySelectorAll(".tgb").forEach(function(b){b.textContent=curTheme()==="dark"?"Light mode":"Dark mode"})}
+function toggleTheme(){var t=curTheme()==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("hm_theme",t)}catch(e){}tlabel()}
+try{var th=localStorage.getItem("hm_theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
+tlabel();
+if(authed())$("lg").style.display="none";
+render();
+document.addEventListener("pointermove",function(e){if(e.pointerType!=="mouse")return;var c=e.target.closest&&e.target.closest(".card");document.querySelectorAll(".card").forEach(function(x){if(x!==c)x.style.transform=""});if(!c)return;var r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(900px) rotateX("+(-py*3)+"deg) rotateY("+(px*3)+"deg)"});
+</script>
+</body>
+</html>
